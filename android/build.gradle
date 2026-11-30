@@ -1,49 +1,58 @@
-group 'com.julow.environment_sensors'
-version '1.0-SNAPSHOT'
+group = 'com.julow.environment_sensors'
+version = '1.0-SNAPSHOT'
 
 buildscript {
-    ext.kotlin_version = '2.1.10'
+    ext.kotlin_version = '2.4.0'
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.6.1'
+        classpath 'com.android.tools.build:gradle:9.1.0'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
 
-rootProject.allprojects {
+allprojects {
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
 }
 
 apply plugin: 'com.android.library'
-apply plugin: 'kotlin-android'
+
+// AGP 9+ compiles Kotlin natively ("built-in Kotlin") and rejects the Kotlin Gradle Plugin.
+// Apps that still disable it (android.builtInKotlin=false, or AGP < 9) need the Kotlin Gradle
+// Plugin, applied here during evaluation: when Flutter applies it on our behalf, it comes too
+// late and the Kotlin sources of this module are not compiled.
+def agpMajorVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.').first().toInteger()
+def isBuiltInKotlinEnabled = agpMajorVersion >= 9 && project.findProperty('android.builtInKotlin')?.toString() != 'false'
+if (isBuiltInKotlinEnabled == false) {
+    pluginManager.apply('org.jetbrains.kotlin.android')
+}
 
 android {
-    compileSdkVersion 35
-    namespace 'com.julow.environment_sensors'
+    namespace = 'com.julow.environment_sensors'
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
     }
-    defaultConfig {
-        minSdkVersion 26
-    }
-    kotlinOptions {
-        jvmTarget = '11'
-    }
 
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+    defaultConfig {
+        minSdk = 26
     }
 }
 
-dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
+    }
 }
